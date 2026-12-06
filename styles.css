@@ -79,7 +79,17 @@ body {
   background-size: 14px 14px, auto, auto, auto;
 }
 
-.slide[data-n="4"] {
+.slide[data-n="5"] {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.14) 0.9px, transparent 1px),
+    radial-gradient(ellipse at 50% 100%, rgba(198, 12, 48, 0.34), transparent 50%),
+    radial-gradient(ellipse at 0% 0%, rgba(0, 51, 141, 0.4), transparent 42%),
+    linear-gradient(180deg, #14060d 0%, #001433 55%);
+  background-size: 14px 14px, auto, auto, auto;
+}
+
+.slide[data-n="4"],
+.slide[data-n="6"] {
   background:
     radial-gradient(circle, rgba(255, 255, 255, 0.12) 0.9px, transparent 1px),
     radial-gradient(ellipse at 70% 20%, rgba(198, 12, 48, 0.2), transparent 40%),

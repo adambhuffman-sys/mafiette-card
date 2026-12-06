@@ -4,7 +4,7 @@
   var fs = document.getElementById("fs");
   var enterIcon = fs.querySelector(".icon-enter");
   var exitIcon = fs.querySelector(".icon-exit");
-  var count = 4;
+  var count = 6;
   var settleTimer = 0;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
