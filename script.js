@@ -11,7 +11,7 @@
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
   function scroller() {
-    return document.scrollingElement || root;
+    return document.getElementById("reel");
   }
 
   function step() {
@@ -38,10 +38,10 @@
 
   function jumpTo(top) {
     var el = scroller();
-    root.classList.add("no-snap");
+    el.classList.add("no-snap");
     el.scrollTop = top;
     requestAnimationFrame(function () {
-      root.classList.remove("no-snap");
+      el.classList.remove("no-snap");
       paintPos();
     });
   }
@@ -81,8 +81,8 @@
     paintPos();
   }
 
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("scrollend", settle);
+  scroller().addEventListener("scroll", onScroll, { passive: true });
+  scroller().addEventListener("scrollend", settle);
   window.addEventListener("resize", function () {
     var h = step();
     if (!h) return;
@@ -122,7 +122,7 @@
 
   if (!reduced) {
     var ticking = false;
-    window.addEventListener("scroll", function () {
+    scroller().addEventListener("scroll", function () {
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(function () {
