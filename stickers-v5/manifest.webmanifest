@@ -1,0 +1,12 @@
+{
+  "name": "Mafiette",
+  "short_name": "Mafiette",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#001433",
+  "theme_color": "#001433",
+  "icons": [
+    { "src": "favicon-32.png?v=5", "sizes": "32x32", "type": "image/png" },
+    { "src": "apple-touch-icon.png?v=5", "sizes": "180x180", "type": "image/png" }
+  ]
+}
