@@ -3,13 +3,18 @@
   var toastEl = document.getElementById("toast");
   var data = null;
   var state = {
-    set: document.documentElement.getAttribute("data-set") === "tall" ? "tall" : "wide",
+    set: (function () {
+      var s = document.documentElement.getAttribute("data-set");
+      return s === "wide" || s === "tall" || s === "r2" ? s : "r2";
+    })(),
     view: "gallery",
     id: null,
     mode: "trim",
     actual: false,
     cal: readCal(),
-    picks: { wide: [], tall: [] },
+    group: "all",
+    showDismissed: false,
+    picks: { r2: [], wide: [], tall: [] },
     favOnly: false,
     evals: readEvals()
   };
@@ -66,6 +71,31 @@
     return data.sets[state.set].designs;
   }
 
+  function passesGroup(d) {
+    if (state.set !== "r2" || state.group === "all") return true;
+    return d.group === state.group;
+  }
+
+  function isDismissed(id) {
+    return !!ev(id).dismissed;
+  }
+
+  function galleryList() {
+    return designs().filter(function (d) {
+      if (!passesGroup(d)) return false;
+      if (isDismissed(d.id) && !state.showDismissed) return false;
+      return true;
+    });
+  }
+
+  function navList() {
+    return designs().filter(function (d) {
+      if (!passesGroup(d)) return false;
+      if (isDismissed(d.id) && !state.showDismissed && d.id !== state.id) return false;
+      return true;
+    });
+  }
+
   function currentDesign() {
     var id = state.id;
     var list = designs();
@@ -74,7 +104,7 @@
   }
 
   function findDesign(id) {
-    var keys = ["wide", "tall"];
+    var keys = ["r2", "wide", "tall"];
     for (var k = 0; k < keys.length; k++) {
       var list = data.sets[keys[k]].designs;
       for (var i = 0; i < list.length; i++) {
@@ -86,11 +116,12 @@
 
   function ev(id) {
     var e = state.evals[id];
-    if (!e) return { rating: 0, favorite: false, notes: "" };
+    if (!e) return { rating: 0, favorite: false, notes: "", dismissed: false };
     return {
       rating: e.rating || 0,
       favorite: !!e.favorite,
-      notes: e.notes || ""
+      notes: e.notes || "",
+      dismissed: !!e.dismissed
     };
   }
 
@@ -99,15 +130,30 @@
     if (patch.rating != null) cur.rating = patch.rating;
     if (patch.favorite != null) cur.favorite = patch.favorite;
     if (patch.notes != null) cur.notes = patch.notes;
-    if (!cur.rating && !cur.favorite && !String(cur.notes).trim()) delete state.evals[id];
-    else state.evals[id] = cur;
+    if (patch.dismissed != null) cur.dismissed = !!patch.dismissed;
+    var notes = String(cur.notes || "").trim();
+    if (!cur.rating && !cur.favorite && !notes && !cur.dismissed) delete state.evals[id];
+    else {
+      var saved = { rating: cur.rating, favorite: cur.favorite, notes: cur.notes || "" };
+      if (cur.dismissed) saved.dismissed = true;
+      state.evals[id] = saved;
+    }
     try { localStorage.setItem("mafiette-evals", JSON.stringify(state.evals)); } catch (e) {}
+    if (cur.dismissed) {
+      var picks = state.picks[state.set];
+      if (picks) {
+        var at = picks.indexOf(id);
+        if (at >= 0) picks.splice(at, 1);
+      }
+    }
   }
 
   function applySearch(search) {
     var p = new URLSearchParams(search);
     var set = p.get("set");
-    if (set === "wide" || set === "tall") state.set = set;
+    if (set === "r2" || set === "wide" || set === "tall") state.set = set;
+    var group = p.get("group");
+    if (group === "bold" || group === "simple" || group === "all") state.group = group;
     var view = p.get("view");
     state.view = view === "inspect" || view === "rank" || view === "compare" ? view : "gallery";
     state.id = p.get("id");
@@ -136,6 +182,7 @@
   function writeUrl(push) {
     var p = new URLSearchParams();
     p.set("set", state.set);
+    if (state.set === "r2" && state.group !== "all") p.set("group", state.group);
     if (state.view !== "gallery") p.set("view", state.view);
     if (state.view === "inspect" && state.id) {
       p.set("id", state.id);
@@ -169,11 +216,16 @@
       if (on) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     });
-    var n = state.picks[state.set].length;
-    document.getElementById("pick-count").textContent = n ? "(" + n + ")" : "";
+    var picks = state.picks[state.set] || [];
+    document.getElementById("pick-count").textContent = picks.length ? "(" + picks.length + ")" : "";
     var set = data.sets[state.set];
-    document.getElementById("set-caption").textContent = (state.set === "wide" ? "Horizontal thirds · " : "Vertical thirds · ") +
-      set.trimIn[0] + " × " + set.trimIn[1] + " in";
+    var prefix = state.set === "tall" ? "Round 1 · vertical thirds · " : state.set === "wide" ? "Round 1 · horizontal thirds · " : "Round 2 · horizontal thirds · ";
+    document.getElementById("set-caption").textContent = prefix + set.trimIn[0] + " × " + set.trimIn[1] + " in";
+    var gf = document.getElementById("group-filter");
+    if (gf) gf.hidden = state.set !== "r2";
+    document.querySelectorAll("[data-group]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-group") === state.group ? "true" : "false");
+    });
   }
 
   function render() {
@@ -205,21 +257,31 @@
       starButtons(id) +
       '<button type="button" class="heart-btn" data-heart="' + esc(id) + '" aria-pressed="' + (e.favorite ? "true" : "false") + '">' + (e.favorite ? "♥ Favorited" : "♡ Favorite") + "</button>" +
       "</div>" +
+      '<button type="button" class="dismiss-wide" data-dismiss="' + esc(id) + '" aria-pressed="' + (e.dismissed ? "true" : "false") + '">' + (e.dismissed ? "Undo dismiss" : "✕ Dismiss") + "</button>" +
       '<label class="notes-label">Notes<textarea class="notes" data-notes="' + esc(id) + '" placeholder="Notes for this design">' + esc(e.notes) + "</textarea></label>";
   }
 
   function renderGallery() {
     var set = data.sets[state.set];
-    var picks = state.picks[state.set];
-    var cards = set.designs.map(function (d) {
+    var picks = state.picks[state.set] || [];
+    var visible = galleryList();
+    var dismissedCount = designs().filter(function (d) {
+      return passesGroup(d) && isDismissed(d.id);
+    }).length;
+    var cards = visible.map(function (d) {
       var e = ev(d.id);
       var picked = picks.indexOf(d.id) !== -1;
       var eager = d.number <= "04";
-      return '<article class="tile">' +
+      var tag = state.set === "r2" ? '<span class="tag">' + (d.group === "simple" ? "Simple" : "Bold") + "</span>" : "";
+      var dismissBtn = e.dismissed
+        ? '<button type="button" class="dismiss is-restore" data-dismiss="' + d.id + '" aria-pressed="true" aria-label="Restore ' + esc(d.number + " " + d.name) + '">Undo</button>'
+        : '<button type="button" class="dismiss" data-dismiss="' + d.id + '" aria-pressed="false" aria-label="Dismiss ' + esc(d.number + " " + d.name) + '">✕</button>';
+      return '<article class="tile' + (e.dismissed ? " is-dismissed" : "") + '">' +
+        dismissBtn +
         '<button type="button" class="pick" data-pick="' + d.id + '" aria-pressed="' + (picked ? "true" : "false") + '" aria-label="' + (picked ? "Remove " : "Add ") + esc(d.number + " " + d.name) + (picked ? " from compare" : " to compare") + '">' + (picked ? "✓" : "+") + "</button>" +
         '<button type="button" class="open" data-open="' + d.id + '">' +
           '<span class="thumb"><img src="' + esc(d.trim) + '" alt="" width="' + set.trimPx[0] + '" height="' + set.trimPx[1] + '"' + (eager ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async"></span>' +
-          '<span class="details"><span class="meta"><span class="num">' + esc(d.number) + "</span>" +
+          '<span class="details"><span class="meta"><span class="num">' + esc(d.number) + "</span>" + tag +
             (e.favorite ? '<span class="heart" aria-hidden="true">♥</span>' : "") +
             (e.rating ? '<span class="mini-stars" aria-label="' + e.rating + ' of 5">' + "★".repeat(e.rating) + "☆".repeat(5 - e.rating) + "</span>" : "") +
           "</span>" +
@@ -227,11 +289,20 @@
           '<span class="concept">' + esc(d.description) + "</span></span>" +
         "</button></article>";
     }).join("");
+    var tools = "";
+    if (dismissedCount) {
+      tools = '<div class="gallery-tools"><button type="button" id="show-dismissed" aria-pressed="' + (state.showDismissed ? "true" : "false") + '">' +
+        (state.showDismissed ? "Hide dismissed" : "Show dismissed (" + dismissedCount + ")") + "</button></div>";
+    }
+    var empty = "";
+    if (!cards) {
+      empty = '<p class="empty">' + (dismissedCount && !state.showDismissed ? "Everything in this view is dismissed." : "No designs in this filter.") + "</p>";
+    }
     var bar = '<div class="compare-bar"' + (picks.length ? "" : " hidden") + ">" +
       "<p>" + (picks.length < 2 ? "Select 2 to 4 designs to compare." : picks.length + " selected. Same scale in compare.") + "</p>" +
       '<button type="button" data-go-compare' + (picks.length < 2 ? " disabled" : "") + ">Compare</button>" +
       '<button type="button" data-clear-picks>Clear</button></div>';
-    app.innerHTML = '<div class="grid">' + cards + "</div>" + bar;
+    app.innerHTML = tools + empty + '<div class="grid">' + cards + "</div>" + bar;
   }
 
   function renderRank() {
@@ -243,7 +314,10 @@
       var fb = eb.favorite ? 1 : 0;
       if (fb !== fa) return fb - fa;
       return a.number < b.number ? -1 : a.number > b.number ? 1 : 0;
-    }).filter(function (d) { return !state.favOnly || ev(d.id).favorite; });
+    }).filter(function (d) {
+      if (!passesGroup(d) || isDismissed(d.id)) return false;
+      return !state.favOnly || ev(d.id).favorite;
+    });
     var rows = list.map(function (d) {
       return '<article class="rank-row" data-id="' + d.id + '">' +
         '<button type="button" class="open-link" data-open="' + d.id + '"><img src="' + esc(d.trim) + '" alt=""></button>' +
@@ -251,10 +325,10 @@
         "<p class=\"concept\">" + esc(d.description) + "</p>" +
         evalMarkup(d.id) + "</div></article>";
     }).join("");
-    if (!rows) rows = '<p class="empty">No favorites in this set yet.</p>';
+    if (!rows) rows = '<p class="empty">' + (state.favOnly ? "No favorites in this view." : "Nothing to rank in this view.") + "</p>";
     app.innerHTML = '<section class="rank"><div class="rank-tools"><h2>Favorites / Rankings</h2>' +
       '<button type="button" id="fav-only" aria-pressed="' + (state.favOnly ? "true" : "false") + '">' + (state.favOnly ? "Showing favorites" : "Favorites only") + "</button></div>" +
-      '<p class="caption">Sorted by rating, highest first. Export copies both sets.</p>' +
+      '<p class="caption">Sorted by rating, highest first. Dismissed designs are left out. Export copies every set.</p>' +
       '<div class="rank-list">' + rows + "</div></section>";
   }
 
@@ -544,7 +618,7 @@
   }
 
   function inspectMarkup(d) {
-    var list = designs();
+    var list = navList();
     var index = 0;
     for (var i = 0; i < list.length; i++) if (list[i].id === d.id) index = i;
     var modes = [
@@ -594,7 +668,8 @@
   }
 
   function step(dir) {
-    var list = designs();
+    var list = navList();
+    if (!list.length) return;
     var i = 0;
     for (var n = 0; n < list.length; n++) if (list[n].id === state.id) i = n;
     var next = list[(i + dir + list.length) % list.length];
@@ -620,20 +695,21 @@
   function summaryText() {
     var lines = ["Mafiette Sticker Lab", ""];
     var any = false;
-    ["wide", "tall"].forEach(function (key) {
+    ["r2", "wide", "tall"].forEach(function (key) {
       var set = data.sets[key];
       set.designs.forEach(function (d) {
         var e = ev(d.id);
-        if (!e.rating && !e.favorite && !String(e.notes).trim()) return;
+        if (!e.rating && !e.favorite && !String(e.notes).trim() && !e.dismissed) return;
         any = true;
         lines.push(set.label + " — " + d.number + " " + d.name);
         lines.push("Rating: " + (e.rating ? e.rating + "/5" : "unrated"));
         lines.push("Favorite: " + (e.favorite ? "yes" : "no"));
+        lines.push("Dismissed: " + (e.dismissed ? "yes" : "no"));
         lines.push("Notes: " + (String(e.notes).trim() || "—"));
         lines.push("");
       });
     });
-    if (!any) return "Mafiette Sticker Lab\n\nNo ratings, favorites, or notes yet.\n";
+    if (!any) return "Mafiette Sticker Lab\n\nNo ratings, favorites, notes, or dismissed designs yet.\n";
     return lines.join("\n").replace(/\n+$/, "\n");
   }
 
@@ -678,6 +754,16 @@
     if (heart) {
       var hid = heart.getAttribute("data-heart");
       setEv(hid, { favorite: !ev(hid).favorite });
+      if (state.view === "inspect") updateEvalBits();
+      else render();
+      return;
+    }
+    var dismiss = e.target.closest("[data-dismiss]");
+    if (dismiss) {
+      var did = dismiss.getAttribute("data-dismiss");
+      var now = !ev(did).dismissed;
+      setEv(did, { dismissed: now });
+      toast(now ? "Dismissed" : "Restored");
       if (state.view === "inspect") updateEvalBits();
       else render();
       return;
@@ -743,6 +829,11 @@
     if (e.target.id === "fav-only") {
       state.favOnly = !state.favOnly;
       render();
+      return;
+    }
+    if (e.target.id === "show-dismissed") {
+      state.showDismissed = !state.showDismissed;
+      render();
     }
   });
 
@@ -759,6 +850,17 @@
     if (e.target.hasAttribute("data-notes")) {
       setEv(e.target.getAttribute("data-notes"), { notes: e.target.value });
     }
+  });
+
+  document.querySelectorAll("[data-group]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var next = btn.getAttribute("data-group");
+      if (next === state.group) return;
+      state.group = next;
+      inspectShell = "";
+      render();
+      writeUrl(false);
+    });
   });
 
   document.querySelectorAll("[data-set-btn]").forEach(function (btn) {

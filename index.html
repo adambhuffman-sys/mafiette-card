@@ -4,13 +4,17 @@
   <meta charset="utf-8">
   <script>
     (function () {
-      var set = "wide";
+      var set = "r2";
+      var sets = { r2: 1, wide: 1, tall: 1 };
       try {
         var q = new URLSearchParams(location.search).get("set");
-        if (q === "wide" || q === "tall") set = q;
-        else {
+        if (sets[q]) set = q;
+        else if (localStorage.getItem("mafiette-set-v") === "2") {
           var saved = localStorage.getItem("mafiette-set");
-          if (saved === "wide" || saved === "tall") set = saved;
+          if (sets[saved]) set = saved;
+        } else {
+          localStorage.setItem("mafiette-set-v", "2");
+          localStorage.setItem("mafiette-set", "r2");
         }
         var cal = parseFloat(localStorage.getItem("mafiette-cal"));
         if (cal >= 0.5 && cal <= 2) document.documentElement.style.setProperty("--cal", String(cal));
@@ -20,23 +24,23 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mafiette Sticker Lab</title>
-  <meta name="description" content="Compare 20 Mafiette sticker mockups for @billsmafiette. Wide and tall thirds of a poker-size card sticker.">
+  <meta name="description" content="Round 2 of the Mafiette sticker mockups for @billsmafiette. Wide thirds, bold Zubaz and simple fields, plus the first round.">
   <meta name="theme-color" content="#00338D">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-title" content="Sticker Lab">
   <meta property="og:title" content="Mafiette Sticker Lab">
-  <meta property="og:description" content="Compare 20 Mafiette sticker mockups for @billsmafiette. Wide and tall thirds of a poker-size card sticker.">
+  <meta property="og:description" content="Round 2 of the Mafiette sticker mockups for @billsmafiette. Wide thirds, bold Zubaz and simple fields.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://adambhuffman-sys.github.io/mafiette-card/">
-  <meta property="og:image" content="https://adambhuffman-sys.github.io/mafiette-card/mockups/horizontal/contact-sheet.jpg">
+  <meta property="og:image" content="https://adambhuffman-sys.github.io/mafiette-card/mockups/round2/contact-sheet.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1656">
-  <meta property="og:image:height" content="2938">
-  <meta property="og:image:alt" content="Contact sheet of ten wide Mafiette sticker mockups">
+  <meta property="og:image:height" content="2947">
+  <meta property="og:image:alt" content="Contact sheet of the round 2 Mafiette sticker mockups">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Mafiette Sticker Lab">
-  <meta name="twitter:description" content="Compare 20 Mafiette sticker mockups for @billsmafiette. Wide and tall thirds of a poker-size card sticker.">
-  <meta name="twitter:image" content="https://adambhuffman-sys.github.io/mafiette-card/mockups/horizontal/contact-sheet.jpg">
+  <meta name="twitter:description" content="Round 2 of the Mafiette sticker mockups for @billsmafiette. Wide thirds, bold Zubaz and simple fields.">
+  <meta name="twitter:image" content="https://adambhuffman-sys.github.io/mafiette-card/mockups/round2/contact-sheet.jpg">
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -52,9 +56,17 @@
       <h1>Mafiette Sticker Lab</h1>
       <p class="caption" id="set-caption">Horizontal thirds</p>
     </div>
-    <div class="set-switch" role="group" aria-label="Sticker shape">
-      <button type="button" data-set-btn="wide" aria-pressed="true">Wide</button>
-      <button type="button" data-set-btn="tall" aria-pressed="false">Tall</button>
+    <div class="set-switch primary" role="group" aria-label="Round">
+      <button type="button" data-set-btn="r2" aria-pressed="true">Round 2</button>
+    </div>
+    <div class="set-switch secondary" role="group" aria-label="Round 1">
+      <button type="button" data-set-btn="wide">R1 Wide</button>
+      <button type="button" data-set-btn="tall">R1 Tall</button>
+    </div>
+    <div class="group-filter" id="group-filter" role="group" aria-label="Round 2 style">
+      <button type="button" data-group="all" aria-pressed="true">All</button>
+      <button type="button" data-group="bold">Bold</button>
+      <button type="button" data-group="simple">Simple</button>
     </div>
     <nav aria-label="Sections">
       <button type="button" data-view-btn="gallery" aria-current="page">Gallery</button>
@@ -69,9 +81,13 @@
   <footer>
     <p>Poker-size sticker sheet, US Letter. Each 2.36 × 3.35 in card (about 0.06 in corner radius) is cut into 3 stickers, 27 per sheet, 0.20 in gutters, 0.125 in bleed.</p>
     <p>
-      <a href="mockups/horizontal/contact-sheet.jpg">Wide contact sheet</a>
+      <a href="mockups/round2/contact-sheet.jpg">Round 2 contact sheet</a>
       ·
-      <a href="mockups/vertical/contact-sheet.jpg">Tall contact sheet</a>
+      <a href="mockups/round2/contact-sheet-simple.jpg">Simple contact sheet</a>
+      ·
+      <a href="mockups/horizontal/contact-sheet.jpg">Round 1 wide</a>
+      ·
+      <a href="mockups/vertical/contact-sheet.jpg">Round 1 tall</a>
     </p>
   </footer>
   <div id="toast" role="status" aria-live="polite"></div>

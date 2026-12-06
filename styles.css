@@ -118,6 +118,9 @@ nav button,
 .heart,
 .compare-bar button,
 .empty button,
+.group-filter button,
+.gallery-tools button,
+.dismiss-wide,
 #fav-only {
   min-height: 44px;
   border: 1px solid var(--line);
@@ -136,6 +139,38 @@ nav button,
 .set-switch button[aria-pressed="true"] {
   background: var(--red);
   border-color: var(--red);
+}
+
+.set-switch.secondary {
+  margin-top: -2px;
+}
+
+.set-switch.secondary button {
+  min-height: 40px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  font-size: 0.92rem;
+}
+
+.group-filter {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.group-filter[hidden],
+html:not([data-set="r2"]) #group-filter {
+  display: none !important;
+}
+
+.group-filter button {
+  flex: 1;
+}
+
+.group-filter button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--royal);
+  border-color: #fff;
 }
 
 nav {
@@ -175,7 +210,8 @@ html[data-set="tall"] .grid {
 }
 
 @media (min-width: 720px) {
-  html[data-set="wide"] .grid {
+  html[data-set="wide"] .grid,
+  html[data-set="r2"] .grid {
     grid-template-columns: repeat(3, 1fr);
   }
   html[data-set="tall"] .grid {
@@ -184,7 +220,8 @@ html[data-set="tall"] .grid {
 }
 
 @media (min-width: 1040px) {
-  html[data-set="wide"] .grid {
+  html[data-set="wide"] .grid,
+  html[data-set="r2"] .grid {
     grid-template-columns: repeat(4, 1fr);
   }
   html[data-set="tall"] .grid {
@@ -312,18 +349,73 @@ html[data-set="tall"] .thumb {
   color: var(--red);
 }
 
-.pick {
+.pick,
+.dismiss {
   position: absolute;
   z-index: 2;
   top: 8px;
-  right: 8px;
   width: 44px;
   height: 44px;
   border: 0;
   border-radius: 50%;
-  background: rgba(0, 10, 30, 0.72);
+  background: rgba(0, 10, 30, 0.78);
   color: #fff;
   font-size: 1.2rem;
+}
+
+.pick {
+  right: 8px;
+}
+
+.dismiss {
+  left: 8px;
+}
+
+.dismiss.is-restore {
+  width: auto;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.tile.is-dismissed .thumb img {
+  opacity: 0.4;
+}
+
+.tile.is-dismissed .name {
+  text-decoration: line-through;
+}
+
+.tag {
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gallery-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.gallery-tools button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--royal);
+  border-color: #fff;
+}
+
+.dismiss-wide {
+  width: 100%;
+  margin-top: 8px;
+  padding: 0 16px;
+}
+
+.dismiss-wide[aria-pressed="true"] {
+  background: var(--red);
+  border-color: var(--red);
 }
 
 .pick[aria-pressed="true"] {

@@ -17,8 +17,152 @@
     "creditCardIn": 3.37
   },
   "sets": {
+    "r2": {
+      "label": "Round 2",
+      "folder": "round2",
+      "split": "three stacked horizontal strips per 2.36 x 3.35 in card",
+      "trimIn": [
+        2.36,
+        1.1167
+      ],
+      "trimPx": [
+        708,
+        335
+      ],
+      "bleedIn": 0.125,
+      "bleedCanvasIn": [
+        2.61,
+        1.3667
+      ],
+      "bleedPx": [
+        783,
+        410
+      ],
+      "sheetIn": [
+        8.5,
+        11.0
+      ],
+      "sheetPx": [
+        1275,
+        1650
+      ],
+      "contact": "mockups/round2/contact-sheet.jpg",
+      "contactSimple": "mockups/round2/contact-sheet-simple.jpg",
+      "designs": [
+        {
+          "id": "r201",
+          "number": "01",
+          "slug": "peek-max-logo",
+          "name": "Max logo, face peek",
+          "description": "Huge logo over graphic blue, red, and white Zubaz, with her face peeking in from the bottom and @billsmafiette under the wordmark.",
+          "group": "bold",
+          "trim": "mockups/round2/01-peek-max-logo.png",
+          "bleed": "mockups/round2/01-peek-max-logo-bleed.png",
+          "sheet": "mockups/round2/01-peek-max-logo-sheet.jpg"
+        },
+        {
+          "id": "r202",
+          "number": "02",
+          "slug": "zubaz-scrim",
+          "name": "Full-bleed Zubaz scrim",
+          "description": "Full-bleed graphic Zubaz with a cinematic navy scrim, a hero-size logo and handle, and her visor and smile coming in from the left.",
+          "group": "bold",
+          "trim": "mockups/round2/02-zubaz-scrim.png",
+          "bleed": "mockups/round2/02-zubaz-scrim-bleed.png",
+          "sheet": "mockups/round2/02-zubaz-scrim-sheet.jpg"
+        },
+        {
+          "id": "r203",
+          "number": "03",
+          "slug": "speech-on-zubaz",
+          "name": "Speech-bubble handle",
+          "description": "Oversized logo on graphic Zubaz, with @billsmafiette in a cream speech bubble underneath and a hint of her face at the lower left.",
+          "group": "bold",
+          "trim": "mockups/round2/03-speech-on-zubaz.png",
+          "bleed": "mockups/round2/03-speech-on-zubaz-bleed.png",
+          "sheet": "mockups/round2/03-speech-on-zubaz-sheet.jpg"
+        },
+        {
+          "id": "r204",
+          "number": "04",
+          "slug": "hero-field",
+          "name": "Hero field",
+          "description": "The wordmark fills the sticker nearly edge to edge on a graphic Zubaz field, with @billsmafiette tight underneath and a tiny face cameo in the lower-left corner.",
+          "group": "bold",
+          "trim": "mockups/round2/04-hero-field.png",
+          "bleed": "mockups/round2/04-hero-field-bleed.png",
+          "sheet": "mockups/round2/04-hero-field-sheet.jpg"
+        },
+        {
+          "id": "r205",
+          "number": "05",
+          "slug": "peek-and-bubble",
+          "name": "Peek and bubble",
+          "description": "Graphic Zubaz with a hero-size logo up top, her face peeking from the bottom left, and the handle in a cream speech bubble at the bottom right.",
+          "group": "bold",
+          "trim": "mockups/round2/05-peek-and-bubble.png",
+          "bleed": "mockups/round2/05-peek-and-bubble-bleed.png",
+          "sheet": "mockups/round2/05-peek-and-bubble-sheet.jpg"
+        },
+        {
+          "id": "r206",
+          "number": "06",
+          "slug": "navy-edge-bands",
+          "name": "Navy, Zubaz edge bands",
+          "description": "Deep navy field with thin graphic Zubaz bands along the top and bottom edges, a hero-size logo, and @billsmafiette underneath.",
+          "group": "simple",
+          "trim": "mockups/round2/06-navy-edge-bands.png",
+          "bleed": "mockups/round2/06-navy-edge-bands-bleed.png",
+          "sheet": "mockups/round2/06-navy-edge-bands-sheet.jpg"
+        },
+        {
+          "id": "r207",
+          "number": "07",
+          "slug": "cream-accent-bar",
+          "name": "Cream field, Zubaz bar",
+          "description": "Clean cream field with a graphic Zubaz accent bar along the bottom edge, the red wordmark as large as the safe zone allows, and a navy @billsmafiette.",
+          "group": "simple",
+          "trim": "mockups/round2/07-cream-accent-bar.png",
+          "bleed": "mockups/round2/07-cream-accent-bar-bleed.png",
+          "sheet": "mockups/round2/07-cream-accent-bar-sheet.jpg"
+        },
+        {
+          "id": "r208",
+          "number": "08",
+          "slug": "royal-side-bars",
+          "name": "Royal, Zubaz side bars",
+          "description": "Solid royal-blue field with thin vertical Zubaz bars on the left and right edges, a huge centered logo, and a white handle.",
+          "group": "simple",
+          "trim": "mockups/round2/08-royal-side-bars.png",
+          "bleed": "mockups/round2/08-royal-side-bars-bleed.png",
+          "sheet": "mockups/round2/08-royal-side-bars-sheet.jpg"
+        },
+        {
+          "id": "r209",
+          "number": "09",
+          "slug": "zubaz-banner",
+          "name": "Zubaz banner",
+          "description": "Deep navy field with graphic Zubaz only as a mid-band behind the wordmark; @billsmafiette sits in the open navy below the banner.",
+          "group": "simple",
+          "trim": "mockups/round2/09-zubaz-banner.png",
+          "bleed": "mockups/round2/09-zubaz-banner-bleed.png",
+          "sheet": "mockups/round2/09-zubaz-banner-sheet.jpg"
+        },
+        {
+          "id": "r210",
+          "number": "10",
+          "slug": "two-tone-divide",
+          "name": "Two-tone navy and royal",
+          "description": "Navy over royal, split by a thin graphic Zubaz divider, with a hero-size logo and handle in the open navy above the stripe.",
+          "group": "simple",
+          "trim": "mockups/round2/10-two-tone-divide.png",
+          "bleed": "mockups/round2/10-two-tone-divide-bleed.png",
+          "sheet": "mockups/round2/10-two-tone-divide-sheet.jpg"
+        }
+      ]
+    },
     "wide": {
-      "label": "Wide",
+      "label": "Round 1 Wide",
       "folder": "horizontal",
       "split": "three stacked horizontal strips per 2.36 x 3.35 in card",
       "trimIn": [
@@ -151,7 +295,7 @@
       ]
     },
     "tall": {
-      "label": "Tall",
+      "label": "Round 1 Tall",
       "folder": "vertical",
       "split": "three side-by-side vertical strips per 2.36 x 3.35 in card",
       "trimIn": [
