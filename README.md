@@ -1,13 +1,11 @@
 # mafiette-card
 
-Mafiette Sticker Lab. A phone-friendly gallery for reviewing sticker mockups for @billsmafiette.
+Four Mafiette sticker options. Scroll the page — it loops.
 
 **Live:** https://adambhuffman-sys.github.io/mafiette-card/
 
-Round 2 is the default (`?set=r2`): ten wide thirds, 2.36 × 1.1167 in. Filter them with Bold, Simple, or All (`?group=bold` or `?group=simple`). Bold designs are full graphic Zubaz. Simple designs are solid fields with a Zubaz accent.
+Each option is a full-screen section: Close peek, Zubaz cape drape, Open comic burst, and Dramatic scrim. After the fourth, the first returns. Scrolling up from the first reaches the fourth.
 
-Round 1 stays in the switcher: Wide (`?set=wide`) and Tall (`?set=tall`).
-
-Open a design to check trim, bleed, trim and safe-zone guides, the 27-up US Letter sheet, a 3-up card preview, and actual size. Rate, favorite, note, or dismiss each design. Dismissed designs hide from the gallery and rankings until you show them and tap Undo. Rankings sort by rating. Export copies a plain-text summary, including dismissed status. Compare lines up 2–4 designs at the same scale.
+The corner button uses the fullscreen API on desktop and Android. On iPhone it hides the page chrome and fills the screen. Add to Home Screen opens it without the browser bars.
 
 GitHub Pages serves this site from the root of the `main` branch.
