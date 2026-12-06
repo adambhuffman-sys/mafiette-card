@@ -4,111 +4,77 @@
   <meta charset="utf-8">
   <script>
     (function () {
-      var front = "photo";
+      var set = "wide";
       try {
-        var q = new URLSearchParams(location.search).get("front");
-        if (q === "comic" || q === "photo") front = q;
-        else if (localStorage.getItem("mafiette-front") === "comic") front = "comic";
+        var q = new URLSearchParams(location.search).get("set");
+        if (q === "wide" || q === "tall") set = q;
+        else {
+          var saved = localStorage.getItem("mafiette-set");
+          if (saved === "wide" || saved === "tall") set = saved;
+        }
+        var cal = parseFloat(localStorage.getItem("mafiette-cal"));
+        if (cal >= 0.5 && cal <= 2) document.documentElement.style.setProperty("--cal", String(cal));
       } catch (e) {}
-      document.documentElement.setAttribute("data-front", front);
+      document.documentElement.setAttribute("data-set", set);
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mafiette | Bills Mafia Superfan</title>
-  <meta name="description" content="Swipe to flip the Mafiette trading card. Buffalo Bills superfan — follow @billsmafiette.">
+  <title>Mafiette Sticker Lab</title>
+  <meta name="description" content="Compare 20 Mafiette sticker mockups for @billsmafiette. Wide and tall thirds of a poker-size card sticker.">
   <meta name="theme-color" content="#00338D">
   <meta name="color-scheme" content="dark">
-  <meta name="apple-mobile-web-app-title" content="Mafiette">
-  <meta property="og:title" content="Mafiette | Bills Mafia Superfan">
-  <meta property="og:description" content="Swipe to flip the Mafiette trading card. Buffalo Bills superfan — follow @billsmafiette.">
+  <meta name="apple-mobile-web-app-title" content="Sticker Lab">
+  <meta property="og:title" content="Mafiette Sticker Lab">
+  <meta property="og:description" content="Compare 20 Mafiette sticker mockups for @billsmafiette. Wide and tall thirds of a poker-size card sticker.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://adambhuffman-sys.github.io/mafiette-card/">
-  <meta property="og:image" content="https://adambhuffman-sys.github.io/mafiette-card/images/front-photo.jpg">
-  <meta property="og:image:secure_url" content="https://adambhuffman-sys.github.io/mafiette-card/images/front-photo.jpg">
+  <meta property="og:image" content="https://adambhuffman-sys.github.io/mafiette-card/mockups/horizontal/contact-sheet.jpg">
   <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:width" content="750">
-  <meta property="og:image:height" content="1050">
-  <meta property="og:image:alt" content="Mafiette photo trading card, Buffalo Bills superfan">
+  <meta property="og:image:width" content="1656">
+  <meta property="og:image:height" content="2938">
+  <meta property="og:image:alt" content="Contact sheet of ten wide Mafiette sticker mockups">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Mafiette | Bills Mafia Superfan">
-  <meta name="twitter:description" content="Swipe to flip the Mafiette trading card. Buffalo Bills superfan — follow @billsmafiette.">
-  <meta name="twitter:image" content="https://adambhuffman-sys.github.io/mafiette-card/images/front-photo.jpg">
+  <meta name="twitter:title" content="Mafiette Sticker Lab">
+  <meta name="twitter:description" content="Compare 20 Mafiette sticker mockups for @billsmafiette. Wide and tall thirds of a poker-size card sticker.">
+  <meta name="twitter:image" content="https://adambhuffman-sys.github.io/mafiette-card/mockups/horizontal/contact-sheet.jpg">
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="preload" as="image" href="images/front-photo.jpg" fetchpriority="high">
-  <link rel="preload" as="image" href="images/back.jpg" fetchpriority="high">
-  <link rel="preload" as="image" href="images/front-comic.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main>
-    <h1 class="sr-only">Mafiette, Bills Mafia superfan</h1>
-    <div class="scene" id="scene">
-      <div
-        class="card"
-        id="card"
-        tabindex="0"
-        role="button"
-        aria-pressed="false"
-        aria-label="Mafiette trading card, showing the front. Activate to flip to the back."
-      >
-        <div class="face front">
-          <div class="face-inner">
-            <img
-              class="photo"
-              src="images/front-photo.jpg"
-              width="750"
-              height="1050"
-              alt="Mafiette photo trading card. Buffalo Bills superfan in a blue suit and red cape, with a short bio."
-              fetchpriority="high"
-              decoding="async"
-              draggable="false"
-            >
-            <img
-              class="comic"
-              src="images/front-comic.jpg"
-              width="750"
-              height="1050"
-              alt="Mafiette comic-book trading card. Illustrated Buffalo Bills superfan in blue and red, with a short bio."
-              decoding="async"
-              draggable="false"
-              aria-hidden="true"
-            >
-            <div class="shine" aria-hidden="true"></div>
-          </div>
-        </div>
-        <div class="face back">
-          <div class="face-inner">
-            <img
-              src="images/back.jpg"
-              width="750"
-              height="1050"
-              alt="Back of the Mafiette card with a QR code that opens @billsmafiette on Instagram, and the words Go Bills."
-              fetchpriority="high"
-              decoding="async"
-              draggable="false"
-            >
-          </div>
-        </div>
-      </div>
+  <header>
+    <div class="brand">
+      <p class="kicker">@billsmafiette</p>
+      <h1>Mafiette Sticker Lab</h1>
+      <p class="caption" id="set-caption">Horizontal thirds</p>
     </div>
-    <p class="hint" id="hint">Swipe to flip</p>
-    <div class="front-toggle" role="group" aria-label="Card front">
-      <button type="button" data-front="photo" aria-pressed="true">Photo</button>
-      <button type="button" data-front="comic" aria-pressed="false">Comic</button>
+    <div class="set-switch" role="group" aria-label="Sticker shape">
+      <button type="button" data-set-btn="wide" aria-pressed="true">Wide</button>
+      <button type="button" data-set-btn="tall" aria-pressed="false">Tall</button>
     </div>
-    <a class="follow" href="https://www.instagram.com/billsmafiette/" target="_blank" rel="noopener noreferrer">
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-        <path fill="currentColor" d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm10 1.8H7A2.2 2.2 0 0 0 4.8 7v10A2.2 2.2 0 0 0 7 19.2h10a2.2 2.2 0 0 0 2.2-2.2V7A2.2 2.2 0 0 0 17 4.8zM12 8.2A3.8 3.8 0 1 1 8.2 12 3.8 3.8 0 0 1 12 8.2zm0 1.6A2.2 2.2 0 1 0 14.2 12 2.2 2.2 0 0 0 12 9.8zM17.35 6.4a1.05 1.05 0 1 1-1.05 1.05 1.05 1.05 0 0 1 1.05-1.05z"/>
-      </svg>
-      <span>Follow @billsmafiette</span>
-      <span class="sr-only"> on Instagram</span>
-    </a>
+    <nav aria-label="Sections">
+      <button type="button" data-view-btn="gallery" aria-current="page">Gallery</button>
+      <button type="button" data-view-btn="rank">Rankings</button>
+      <button type="button" data-view-btn="compare">Compare <span id="pick-count"></span></button>
+      <button type="button" id="export">Export</button>
+    </nav>
+  </header>
+  <main id="app">
+    <p class="loading">Loading the sticker catalog…</p>
   </main>
+  <footer>
+    <p>Poker-size sticker sheet, US Letter. Each 2.36 × 3.35 in card (about 0.06 in corner radius) is cut into 3 stickers, 27 per sheet, 0.20 in gutters, 0.125 in bleed.</p>
+    <p>
+      <a href="mockups/horizontal/contact-sheet.jpg">Wide contact sheet</a>
+      ·
+      <a href="mockups/vertical/contact-sheet.jpg">Tall contact sheet</a>
+    </p>
+  </footer>
+  <div id="toast" role="status" aria-live="polite"></div>
   <script src="script.js"></script>
 </body>
 </html>

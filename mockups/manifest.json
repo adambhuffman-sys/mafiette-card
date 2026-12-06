@@ -1,0 +1,287 @@
+{
+  "product": {
+    "name": "Blank Stickers for Playing Cards / Blank Playing Card Labels (poker size)",
+    "sheetIn": [
+      8.5,
+      11.0
+    ],
+    "cardIn": [
+      2.36,
+      3.35
+    ],
+    "cornerRadiusIn": 0.06,
+    "gapIn": 0.2,
+    "cardsPerSheet": 9,
+    "stickersPerSheet": 27,
+    "safeIn": 0.125,
+    "creditCardIn": 3.37
+  },
+  "sets": {
+    "wide": {
+      "label": "Wide",
+      "folder": "horizontal",
+      "split": "three stacked horizontal strips per 2.36 x 3.35 in card",
+      "trimIn": [
+        2.36,
+        1.1167
+      ],
+      "trimPx": [
+        708,
+        335
+      ],
+      "bleedIn": 0.125,
+      "bleedCanvasIn": [
+        2.61,
+        1.3667
+      ],
+      "bleedPx": [
+        783,
+        410
+      ],
+      "sheetIn": [
+        8.5,
+        11.0
+      ],
+      "sheetPx": [
+        1275,
+        1650
+      ],
+      "contact": "mockups/horizontal/contact-sheet.jpg",
+      "designs": [
+        {
+          "id": "h01",
+          "number": "01",
+          "slug": "face-left-logo-right",
+          "name": "Face left, logo right",
+          "description": "Her face and comic sky fill the left; logo and @billsmafiette sit on a navy fade at the right.",
+          "trim": "mockups/horizontal/01-face-left-logo-right.png",
+          "bleed": "mockups/horizontal/01-face-left-logo-right-bleed.png",
+          "sheet": "mockups/horizontal/01-face-left-logo-right-sheet.jpg"
+        },
+        {
+          "id": "h02",
+          "number": "02",
+          "slug": "peek-from-edge",
+          "name": "Face peeking from the bottom",
+          "description": "A burst of comic sky and the logo up top, with her face peeking in from the bottom edge.",
+          "trim": "mockups/horizontal/02-peek-from-edge.png",
+          "bleed": "mockups/horizontal/02-peek-from-edge-bleed.png",
+          "sheet": "mockups/horizontal/02-peek-from-edge-sheet.jpg"
+        },
+        {
+          "id": "h03",
+          "number": "03",
+          "slug": "halftone-burst",
+          "name": "Halftone comic burst",
+          "description": "Red-and-royal speed-line burst with a gold-ringed face cameo and a halftone dot screen.",
+          "trim": "mockups/horizontal/03-halftone-burst.png",
+          "bleed": "mockups/horizontal/03-halftone-burst-bleed.png",
+          "sheet": "mockups/horizontal/03-halftone-burst-sheet.jpg"
+        },
+        {
+          "id": "h04",
+          "number": "04",
+          "slug": "royal-stripe-band",
+          "name": "Bills royal and red stripe band",
+          "description": "Royal-blue field with red end caps and white rules, face in a circular window, logo at center-right.",
+          "trim": "mockups/horizontal/04-royal-stripe-band.png",
+          "bleed": "mockups/horizontal/04-royal-stripe-band-bleed.png",
+          "sheet": "mockups/horizontal/04-royal-stripe-band-sheet.jpg"
+        },
+        {
+          "id": "h05",
+          "number": "05",
+          "slug": "speech-bubble-tag",
+          "name": "Speech-bubble handle",
+          "description": "Comic close-up of her hair and smile, with the Mafiette logo and @billsmafiette in a speech bubble.",
+          "trim": "mockups/horizontal/05-speech-bubble-tag.png",
+          "bleed": "mockups/horizontal/05-speech-bubble-tag-bleed.png",
+          "sheet": "mockups/horizontal/05-speech-bubble-tag-sheet.jpg"
+        },
+        {
+          "id": "h06",
+          "number": "06",
+          "slug": "fullbleed-scrim",
+          "name": "Full-bleed art with scrim",
+          "description": "Full-bleed face and raised-fist crop, darkened toward the bottom so the logo and tag stay readable.",
+          "trim": "mockups/horizontal/06-fullbleed-scrim.png",
+          "bleed": "mockups/horizontal/06-fullbleed-scrim-bleed.png",
+          "sheet": "mockups/horizontal/06-fullbleed-scrim-sheet.jpg"
+        },
+        {
+          "id": "h07",
+          "number": "07",
+          "slug": "navy-face-circle",
+          "name": "Minimal navy with face circle",
+          "description": "Deep navy field, a red-ringed circular portrait, and a clean stacked logo and tag.",
+          "trim": "mockups/horizontal/07-navy-face-circle.png",
+          "bleed": "mockups/horizontal/07-navy-face-circle-bleed.png",
+          "sheet": "mockups/horizontal/07-navy-face-circle-sheet.jpg"
+        },
+        {
+          "id": "h08",
+          "number": "08",
+          "slug": "retro-bumper",
+          "name": "Retro bumper sticker",
+          "description": "Cream plate inside a red bumper-sticker border, navy rule, face medallion, and the red wordmark.",
+          "trim": "mockups/horizontal/08-retro-bumper.png",
+          "bleed": "mockups/horizontal/08-retro-bumper-bleed.png",
+          "sheet": "mockups/horizontal/08-retro-bumper-sheet.jpg"
+        },
+        {
+          "id": "h09",
+          "number": "09",
+          "slug": "zubaz-band",
+          "name": "Zubaz pattern band",
+          "description": "Wavy Bills-red-and-royal Zubaz pattern with a navy plate for the logo and a small face peek.",
+          "trim": "mockups/horizontal/09-zubaz-band.png",
+          "bleed": "mockups/horizontal/09-zubaz-band-bleed.png",
+          "sheet": "mockups/horizontal/09-zubaz-band-sheet.jpg"
+        },
+        {
+          "id": "h10",
+          "number": "10",
+          "slug": "comic-title-box",
+          "name": "Comic panel with caption box",
+          "description": "A thick-ink comic panel of the hero shot, logo as the title, and the handle in a cream caption box.",
+          "trim": "mockups/horizontal/10-comic-title-box.png",
+          "bleed": "mockups/horizontal/10-comic-title-box-bleed.png",
+          "sheet": "mockups/horizontal/10-comic-title-box-sheet.jpg"
+        }
+      ]
+    },
+    "tall": {
+      "label": "Tall",
+      "folder": "vertical",
+      "split": "three side-by-side vertical strips per 2.36 x 3.35 in card",
+      "trimIn": [
+        0.7867,
+        3.35
+      ],
+      "trimPx": [
+        236,
+        1005
+      ],
+      "bleedIn": 0.125,
+      "bleedCanvasIn": [
+        1.0367,
+        3.6
+      ],
+      "bleedPx": [
+        311,
+        1080
+      ],
+      "sheetIn": [
+        8.5,
+        11.0
+      ],
+      "sheetPx": [
+        1275,
+        1650
+      ],
+      "contact": "mockups/vertical/contact-sheet.jpg",
+      "designs": [
+        {
+          "id": "v01",
+          "number": "01",
+          "slug": "stacked-portrait",
+          "name": "Stacked portrait",
+          "description": "Tall hero crop on top, navy lower third with the wordmark stacked over @billsmafiette.",
+          "trim": "mockups/vertical/01-stacked-portrait.png",
+          "bleed": "mockups/vertical/01-stacked-portrait-bleed.png",
+          "sheet": "mockups/vertical/01-stacked-portrait-sheet.jpg"
+        },
+        {
+          "id": "v02",
+          "number": "02",
+          "slug": "vertical-wordmark",
+          "name": "Vertical wordmark spine",
+          "description": "The Mafiette logo runs vertically along a navy spine, with her face filling the rest of the strip.",
+          "trim": "mockups/vertical/02-vertical-wordmark.png",
+          "bleed": "mockups/vertical/02-vertical-wordmark-bleed.png",
+          "sheet": "mockups/vertical/02-vertical-wordmark-sheet.jpg"
+        },
+        {
+          "id": "v03",
+          "number": "03",
+          "slug": "peek-from-top",
+          "name": "Face peeking from the top",
+          "description": "Her face peeks down from the top edge into a royal-to-navy field with the logo stacked below.",
+          "trim": "mockups/vertical/03-peek-from-top.png",
+          "bleed": "mockups/vertical/03-peek-from-top-bleed.png",
+          "sheet": "mockups/vertical/03-peek-from-top-sheet.jpg"
+        },
+        {
+          "id": "v04",
+          "number": "04",
+          "slug": "fullbleed-bottom-scrim",
+          "name": "Full-bleed with bottom scrim",
+          "description": "A tall full-bleed portrait of her, fading to navy at the bottom for the logo and tag.",
+          "trim": "mockups/vertical/04-fullbleed-bottom-scrim.png",
+          "bleed": "mockups/vertical/04-fullbleed-bottom-scrim-bleed.png",
+          "sheet": "mockups/vertical/04-fullbleed-bottom-scrim-sheet.jpg"
+        },
+        {
+          "id": "v05",
+          "number": "05",
+          "slug": "navy-cameo",
+          "name": "Minimal navy with cameo",
+          "description": "Deep navy column, red-ringed face cameo at the top, logo and tag stacked beneath.",
+          "trim": "mockups/vertical/05-navy-cameo.png",
+          "bleed": "mockups/vertical/05-navy-cameo-bleed.png",
+          "sheet": "mockups/vertical/05-navy-cameo-sheet.jpg"
+        },
+        {
+          "id": "v06",
+          "number": "06",
+          "slug": "royal-banner",
+          "name": "Bills royal banner",
+          "description": "A vertical royal banner with red caps and white rules, oval portrait, and stacked logo.",
+          "trim": "mockups/vertical/06-royal-banner.png",
+          "bleed": "mockups/vertical/06-royal-banner-bleed.png",
+          "sheet": "mockups/vertical/06-royal-banner-sheet.jpg"
+        },
+        {
+          "id": "v07",
+          "number": "07",
+          "slug": "comic-speed-column",
+          "name": "Comic speed-line column",
+          "description": "Vertical red-and-blue speed lines and halftone, gold-ringed face, logo above and tag below.",
+          "trim": "mockups/vertical/07-comic-speed-column.png",
+          "bleed": "mockups/vertical/07-comic-speed-column-bleed.png",
+          "sheet": "mockups/vertical/07-comic-speed-column-sheet.jpg"
+        },
+        {
+          "id": "v08",
+          "number": "08",
+          "slug": "retro-badge",
+          "name": "Retro souvenir badge",
+          "description": "Cream-and-red vertical bumper badge with a face medallion, logo, handle, and a comic stamp at the foot.",
+          "trim": "mockups/vertical/08-retro-badge.png",
+          "bleed": "mockups/vertical/08-retro-badge-bleed.png",
+          "sheet": "mockups/vertical/08-retro-badge-sheet.jpg"
+        },
+        {
+          "id": "v09",
+          "number": "09",
+          "slug": "zubaz-column",
+          "name": "Zubaz column",
+          "description": "Vertical Zubaz stripes with a circular portrait and navy plates carrying the logo and tag.",
+          "trim": "mockups/vertical/09-zubaz-column.png",
+          "bleed": "mockups/vertical/09-zubaz-column-bleed.png",
+          "sheet": "mockups/vertical/09-zubaz-column-sheet.jpg"
+        },
+        {
+          "id": "v10",
+          "number": "10",
+          "slug": "comic-spine-caption",
+          "name": "Comic spine with caption",
+          "description": "Ink-framed comic spine: logo in a top title bar, tall hero art, and the handle in a bottom caption.",
+          "trim": "mockups/vertical/10-comic-spine-caption.png",
+          "bleed": "mockups/vertical/10-comic-spine-caption-bleed.png",
+          "sheet": "mockups/vertical/10-comic-spine-caption-sheet.jpg"
+        }
+      ]
+    }
+  }
+}

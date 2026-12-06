@@ -1,244 +1,830 @@
 (function () {
-  var root = document.documentElement;
-  var card = document.getElementById("card");
-  var hint = document.getElementById("hint");
-  var buttons = document.querySelectorAll(".front-toggle button");
-  var photo = card.querySelector(".photo");
-  var comic = card.querySelector(".comic");
-  var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var app = document.getElementById("app");
+  var toastEl = document.getElementById("toast");
+  var data = null;
+  var state = {
+    set: document.documentElement.getAttribute("data-set") === "tall" ? "tall" : "wide",
+    view: "gallery",
+    id: null,
+    mode: "trim",
+    actual: false,
+    cal: readCal(),
+    picks: { wide: [], tall: [] },
+    favOnly: false,
+    evals: readEvals()
+  };
+  var inspectShell = "";
+  var shown = "";
+  var scrollKey = "";
+  var scale = 1;
+  var tx = 0;
+  var ty = 0;
+  var pointers = new Map();
+  var pinch = null;
+  var swipe = null;
+  var toastTimer = 0;
 
-  var angle = 0;
-  var tracking = false;
-  var pointerId = null;
-  var startX = 0;
-  var startY = 0;
-  var startAngle = 0;
-  var axis = null;
+  var MODE_HELP = {
+    trim: "Cut size, with no bleed.",
+    bleed: "Artwork plus 0.125 in bleed on every side.",
+    guides: "Red box is the trim. Dashed gold box is the safe zone, 0.125 in inside the trim.",
+    sheet: "27-up US Letter simulation: 9 cards × 3 stickers.",
+    card: "Three copies of this sticker make one 2.36 × 3.35 in card."
+  };
 
-  function reduced() {
-    return motion.matches;
+  function readCal() {
+    try {
+      var n = parseFloat(localStorage.getItem("mafiette-cal"));
+      if (n >= 0.5 && n <= 2) return n;
+    } catch (e) {}
+    return 1;
   }
 
-  function facingBack(deg) {
-    var norm = ((deg % 360) + 360) % 360;
-    return norm > 90 && norm < 270;
-  }
-
-  function visualAngle() {
-    if (reduced()) return card.classList.contains("is-back") ? 180 : 0;
-    var tr = getComputedStyle(card).transform;
-    if (!tr || tr === "none") return 0;
-    var m3 = tr.match(/matrix3d\(([^)]+)\)/);
-    if (m3) {
-      var p = m3[1].split(",").map(Number);
-      return Math.atan2(p[8], p[0]) * 180 / Math.PI;
+  function readEvals() {
+    try {
+      var raw = JSON.parse(localStorage.getItem("mafiette-evals") || "{}");
+      return raw && typeof raw === "object" ? raw : {};
+    } catch (e) {
+      return {};
     }
-    var m2 = tr.match(/matrix\(([^)]+)\)/);
-    if (m2) {
-      var q = m2[1].split(",").map(Number);
-      return Math.atan2(q[1], q[0]) * 180 / Math.PI;
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+  }
+
+  function designs() {
+    return data.sets[state.set].designs;
+  }
+
+  function currentDesign() {
+    var id = state.id;
+    var list = designs();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function findDesign(id) {
+    var keys = ["wide", "tall"];
+    for (var k = 0; k < keys.length; k++) {
+      var list = data.sets[keys[k]].designs;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === id) return { set: keys[k], design: list[i] };
+      }
     }
-    return angle;
+    return null;
   }
 
-  function updateAria(deg) {
-    var back = facingBack(deg);
-    card.classList.toggle("is-back", back);
-    card.setAttribute("aria-pressed", back ? "true" : "false");
-    card.setAttribute(
-      "aria-label",
-      back
-        ? "Mafiette trading card, showing the back. Activate to flip to the front."
-        : "Mafiette trading card, showing the front. Activate to flip to the back."
-    );
+  function ev(id) {
+    var e = state.evals[id];
+    if (!e) return { rating: 0, favorite: false, notes: "" };
+    return {
+      rating: e.rating || 0,
+      favorite: !!e.favorite,
+      notes: e.notes || ""
+    };
   }
 
-  function updateShine(deg) {
-    var norm = ((deg % 360) + 360) % 360;
-    card.style.setProperty("--shine-x", (18 + (norm / 360) * 70) + "%");
+  function setEv(id, patch) {
+    var cur = ev(id);
+    if (patch.rating != null) cur.rating = patch.rating;
+    if (patch.favorite != null) cur.favorite = patch.favorite;
+    if (patch.notes != null) cur.notes = patch.notes;
+    if (!cur.rating && !cur.favorite && !String(cur.notes).trim()) delete state.evals[id];
+    else state.evals[id] = cur;
+    try { localStorage.setItem("mafiette-evals", JSON.stringify(state.evals)); } catch (e) {}
   }
 
-  function paint(deg, animate) {
-    angle = deg;
-    updateShine(deg);
-    updateAria(deg);
-    if (reduced()) {
-      card.style.transform = "";
+  function applySearch(search) {
+    var p = new URLSearchParams(search);
+    var set = p.get("set");
+    if (set === "wide" || set === "tall") state.set = set;
+    var view = p.get("view");
+    state.view = view === "inspect" || view === "rank" || view === "compare" ? view : "gallery";
+    state.id = p.get("id");
+    var mode = p.get("mode");
+    state.mode = mode === "bleed" || mode === "guides" || mode === "sheet" || mode === "card" ? mode : "trim";
+    state.actual = p.get("actual") === "1";
+    if (state.view === "compare" && p.has("ids")) {
+      var ids = p.get("ids").split(",").filter(Boolean).slice(0, 4);
+      state.picks[state.set] = ids.filter(function (id) {
+        return data.sets[state.set].designs.some(function (d) { return d.id === id; });
+      });
+    }
+    if (state.view === "inspect") {
+      var found = findDesign(state.id);
+      if (!found) {
+        state.view = "gallery";
+        state.id = null;
+      } else {
+        state.set = found.set;
+      }
+    }
+    document.documentElement.setAttribute("data-set", state.set);
+    document.documentElement.style.setProperty("--cal", String(state.cal));
+  }
+
+  function writeUrl(push) {
+    var p = new URLSearchParams();
+    p.set("set", state.set);
+    if (state.view !== "gallery") p.set("view", state.view);
+    if (state.view === "inspect" && state.id) {
+      p.set("id", state.id);
+      if (state.mode !== "trim") p.set("mode", state.mode);
+      if (state.actual) p.set("actual", "1");
+    }
+    if (state.view === "compare" && state.picks[state.set].length) {
+      p.set("ids", state.picks[state.set].join(","));
+    }
+    var url = location.pathname + "?" + p.toString();
+    var hist = { view: state.view, id: state.id, set: state.set };
+    if (push) history.pushState(hist, "", url);
+    else history.replaceState(hist, "", url);
+    try { localStorage.setItem("mafiette-set", state.set); } catch (e) {}
+  }
+
+  function maybeScroll() {
+    var key = state.view + ":" + (state.view === "inspect" ? state.id : "");
+    if (key !== scrollKey) {
+      scrollKey = key;
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function updateChrome() {
+    document.querySelectorAll("[data-set-btn]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-set-btn") === state.set ? "true" : "false");
+    });
+    document.querySelectorAll("[data-view-btn]").forEach(function (b) {
+      var on = b.getAttribute("data-view-btn") === state.view;
+      if (on) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+    var n = state.picks[state.set].length;
+    document.getElementById("pick-count").textContent = n ? "(" + n + ")" : "";
+    var set = data.sets[state.set];
+    document.getElementById("set-caption").textContent = (state.set === "wide" ? "Horizontal thirds · " : "Vertical thirds · ") +
+      set.trimIn[0] + " × " + set.trimIn[1] + " in";
+  }
+
+  function render() {
+    updateChrome();
+    if (state.view !== "inspect") {
+      inspectShell = "";
+      shown = "";
+    }
+    if (state.view === "gallery") renderGallery();
+    else if (state.view === "rank") renderRank();
+    else if (state.view === "compare") renderCompare();
+    else renderInspect();
+    maybeScroll();
+  }
+
+  function starButtons(id) {
+    var rating = ev(id).rating;
+    var html = '<div class="stars" role="radiogroup" aria-label="Rating">';
+    for (var n = 1; n <= 5; n++) {
+      var on = rating >= n;
+      html += '<button type="button" role="radio" data-star="' + n + '" aria-checked="' + (on ? "true" : "false") + '" aria-label="' + n + " of 5" + (rating === n ? ", activate to clear" : "") + '">' + (on ? "★" : "☆") + "</button>";
+    }
+    return html + "</div>";
+  }
+
+  function evalMarkup(id) {
+    var e = ev(id);
+    return '<div class="eval-row" data-id="' + esc(id) + '">' +
+      starButtons(id) +
+      '<button type="button" class="heart-btn" data-heart="' + esc(id) + '" aria-pressed="' + (e.favorite ? "true" : "false") + '">' + (e.favorite ? "♥ Favorited" : "♡ Favorite") + "</button>" +
+      "</div>" +
+      '<label class="notes-label">Notes<textarea class="notes" data-notes="' + esc(id) + '" placeholder="Notes for this design">' + esc(e.notes) + "</textarea></label>";
+  }
+
+  function renderGallery() {
+    var set = data.sets[state.set];
+    var picks = state.picks[state.set];
+    var cards = set.designs.map(function (d) {
+      var e = ev(d.id);
+      var picked = picks.indexOf(d.id) !== -1;
+      var eager = d.number <= "04";
+      return '<article class="tile">' +
+        '<button type="button" class="pick" data-pick="' + d.id + '" aria-pressed="' + (picked ? "true" : "false") + '" aria-label="' + (picked ? "Remove " : "Add ") + esc(d.number + " " + d.name) + (picked ? " from compare" : " to compare") + '">' + (picked ? "✓" : "+") + "</button>" +
+        '<button type="button" class="open" data-open="' + d.id + '">' +
+          '<span class="thumb"><img src="' + esc(d.trim) + '" alt="" width="' + set.trimPx[0] + '" height="' + set.trimPx[1] + '"' + (eager ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async"></span>' +
+          '<span class="details"><span class="meta"><span class="num">' + esc(d.number) + "</span>" +
+            (e.favorite ? '<span class="heart" aria-hidden="true">♥</span>' : "") +
+            (e.rating ? '<span class="mini-stars" aria-label="' + e.rating + ' of 5">' + "★".repeat(e.rating) + "☆".repeat(5 - e.rating) + "</span>" : "") +
+          "</span>" +
+          '<span class="name">' + esc(d.name) + "</span>" +
+          '<span class="concept">' + esc(d.description) + "</span></span>" +
+        "</button></article>";
+    }).join("");
+    var bar = '<div class="compare-bar"' + (picks.length ? "" : " hidden") + ">" +
+      "<p>" + (picks.length < 2 ? "Select 2 to 4 designs to compare." : picks.length + " selected. Same scale in compare.") + "</p>" +
+      '<button type="button" data-go-compare' + (picks.length < 2 ? " disabled" : "") + ">Compare</button>" +
+      '<button type="button" data-clear-picks>Clear</button></div>';
+    app.innerHTML = '<div class="grid">' + cards + "</div>" + bar;
+  }
+
+  function renderRank() {
+    var list = designs().slice().sort(function (a, b) {
+      var ea = ev(a.id);
+      var eb = ev(b.id);
+      if (eb.rating !== ea.rating) return eb.rating - ea.rating;
+      var fa = ea.favorite ? 1 : 0;
+      var fb = eb.favorite ? 1 : 0;
+      if (fb !== fa) return fb - fa;
+      return a.number < b.number ? -1 : a.number > b.number ? 1 : 0;
+    }).filter(function (d) { return !state.favOnly || ev(d.id).favorite; });
+    var rows = list.map(function (d) {
+      return '<article class="rank-row" data-id="' + d.id + '">' +
+        '<button type="button" class="open-link" data-open="' + d.id + '"><img src="' + esc(d.trim) + '" alt=""></button>' +
+        "<div><h3><button type=\"button\" class=\"open-link\" data-open=\"" + d.id + "\">" + esc(d.number + " " + d.name) + "</button></h3>" +
+        "<p class=\"concept\">" + esc(d.description) + "</p>" +
+        evalMarkup(d.id) + "</div></article>";
+    }).join("");
+    if (!rows) rows = '<p class="empty">No favorites in this set yet.</p>';
+    app.innerHTML = '<section class="rank"><div class="rank-tools"><h2>Favorites / Rankings</h2>' +
+      '<button type="button" id="fav-only" aria-pressed="' + (state.favOnly ? "true" : "false") + '">' + (state.favOnly ? "Showing favorites" : "Favorites only") + "</button></div>" +
+      '<p class="caption">Sorted by rating, highest first. Export copies both sets.</p>' +
+      '<div class="rank-list">' + rows + "</div></section>";
+  }
+
+  function renderCompare() {
+    var ids = state.picks[state.set];
+    var set = data.sets[state.set];
+    if (ids.length < 2) {
+      app.innerHTML = '<section class="empty"><h2>Compare</h2><p>Pick 2 to 4 designs from the gallery. They line up at the same scale.</p><button type="button" data-view-jump="gallery">Back to gallery</button></section>';
       return;
     }
-    if (animate) {
-      var from = visualAngle();
-      var ms = Math.round(Math.max(180, Math.min(640, Math.abs(deg - from) / 180 * 560)));
-      card.style.setProperty("--flip-ms", ms + "ms");
-      card.classList.remove("is-dragging");
-      void card.offsetWidth;
+    var figures = ids.map(function (id) {
+      var d = null;
+      for (var i = 0; i < set.designs.length; i++) if (set.designs[i].id === id) d = set.designs[i];
+      if (!d) return "";
+      var e = ev(d.id);
+      return "<figure><button type=\"button\" class=\"open\" data-open=\"" + d.id + "\"><img src=\"" + esc(d.trim) + "\" alt=\"" + esc(d.number + " " + d.name) + "\"></button><figcaption><strong>" + esc(d.number + " " + d.name) + "</strong><br>" + (e.rating ? e.rating + "/5" : "Unrated") + (e.favorite ? " · ♥" : "") + "</figcaption></figure>";
+    }).join("");
+    app.innerHTML = '<section class="compare"><h2>Compare <span>same scale · ' + esc(set.label) + "</span></h2><div class=\"compare-row\">" + figures + "</div></section>";
+  }
+
+  function guideBoxes(set) {
+    var b = set.bleedIn;
+    var bw = set.bleedCanvasIn[0];
+    var bh = set.bleedCanvasIn[1];
+    function box(inset) {
+      var left = inset / bw * 100;
+      var top = inset / bh * 100;
+      var width = (bw - inset * 2) / bw * 100;
+      var height = (bh - inset * 2) / bh * 100;
+      return "left:" + left.toFixed(4) + "%;top:" + top.toFixed(4) + "%;width:" + width.toFixed(4) + "%;height:" + height.toFixed(4) + "%";
+    }
+    return { trim: box(b), safe: box(b * 2) };
+  }
+
+  function artSpec(d, set) {
+    var alt = esc(d.number + " " + d.name);
+    if (state.mode === "card") {
+      var cls = state.set === "tall" ? "tall" : "wide";
+      var imgs = [0, 1, 2].map(function () {
+        return '<img src="' + esc(d.trim) + '" alt="" draggable="false">';
+      }).join("");
+      return {
+        key: "card:" + d.id,
+        wIn: 2.36,
+        hIn: 3.35,
+        px: [2.36, 3.35],
+        html: '<div class="card-stack ' + cls + '" role="img" aria-label="' + alt + ', three copies as one card">' + imgs + "</div>"
+      };
+    }
+    if (state.mode === "sheet") {
+      return {
+        key: "sheet:" + d.id,
+        wIn: 8.5,
+        hIn: 11,
+        px: set.sheetPx,
+        html: '<img class="art" src="' + esc(d.sheet) + '" alt="' + alt + ', 27-up sheet" draggable="false">'
+      };
+    }
+    if (state.mode === "trim") {
+      return {
+        key: "trim:" + d.id,
+        wIn: set.trimIn[0],
+        hIn: set.trimIn[1],
+        px: set.trimPx,
+        html: '<img class="art" src="' + esc(d.trim) + '" alt="' + alt + ', trim size" draggable="false">'
+      };
+    }
+    var guides = "";
+    if (state.mode === "guides") {
+      var g = guideBoxes(set);
+      guides = '<div class="guide trim" data-guide="trim" style="' + g.trim + '"></div>' +
+        '<div class="guide safe" data-guide="safe" style="' + g.safe + '"></div>';
+    }
+    return {
+      key: state.mode + ":" + d.id,
+      wIn: set.bleedCanvasIn[0],
+      hIn: set.bleedCanvasIn[1],
+      px: set.bleedPx,
+      html: '<img class="art" src="' + esc(d.bleed) + '" alt="' + alt + ', with bleed" draggable="false">' + guides
+    };
+  }
+
+  function layoutCanvas() {
+    var canvas = document.getElementById("canvas");
+    var vp = document.getElementById("viewport");
+    var d = currentDesign();
+    if (!canvas || !vp || !d) return;
+    var spec = artSpec(d, data.sets[state.set]);
+    var maxW = Math.max(40, vp.clientWidth - 8);
+    var maxH = Math.max(40, vp.clientHeight - 8);
+    var w;
+    var h;
+    if (state.actual) {
+      w = spec.wIn * 96 * state.cal;
+      h = spec.hIn * 96 * state.cal;
     } else {
-      card.classList.add("is-dragging");
+      var aspect = spec.px[0] / spec.px[1];
+      w = maxW;
+      h = w / aspect;
+      if (h > maxH) {
+        h = maxH;
+        w = h * aspect;
+      }
     }
-    card.style.transform = "rotateY(" + deg + "deg)";
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
   }
 
-  function normalize() {
-    var norm = ((angle % 360) + 360) % 360;
-    if (Math.abs(norm - angle) < 0.5) return;
-    card.classList.add("is-dragging");
-    angle = norm;
-    card.style.transform = "rotateY(" + norm + "deg)";
-    updateShine(norm);
-    void card.offsetWidth;
-    card.classList.remove("is-dragging");
+  function minScale() {
+    if (!state.actual) return 1;
+    var vp = document.getElementById("viewport");
+    var canvas = document.getElementById("canvas");
+    if (!vp || !canvas) return 1;
+    var w = canvas.offsetWidth;
+    var h = canvas.offsetHeight;
+    if (!w || !h) return 1;
+    return Math.min(1, (vp.clientWidth - 12) / w, (vp.clientHeight - 12) / h);
   }
 
-  card.addEventListener("transitionend", function (ev) {
-    if (ev.target !== card || ev.propertyName !== "transform") return;
-    if (card.classList.contains("is-dragging")) return;
-    normalize();
-  });
-
-  function hideHint() {
-    hint.classList.add("is-hidden");
+  function clamp(n, a, b) {
+    return Math.max(a, Math.min(b, n));
   }
 
-  function flip() {
-    hideHint();
-    if (reduced()) {
-      var back = !card.classList.contains("is-back");
-      card.classList.toggle("is-back", back);
-      angle = back ? 180 : 0;
-      updateAria(angle);
-      return;
-    }
-    var base = Math.round(visualAngle() / 180) * 180;
-    paint(base + 180, true);
+  function clampPan() {
+    var vp = document.getElementById("viewport");
+    var canvas = document.getElementById("canvas");
+    if (!vp || !canvas) return;
+    var vw = vp.clientWidth;
+    var vh = vp.clientHeight;
+    var w = canvas.offsetWidth * scale;
+    var h = canvas.offsetHeight * scale;
+    if (w <= vw) tx = (vw - w) / 2;
+    else tx = Math.min(0, Math.max(vw - w, tx));
+    if (h <= vh) ty = (vh - h) / 2;
+    else ty = Math.min(0, Math.max(vh - h, ty));
   }
 
-  function onDown(e) {
-    if (e.button != null && e.button !== 0) return;
-    if (e.isPrimary === false) return;
-    tracking = true;
-    pointerId = e.pointerId;
-    startX = e.clientX;
-    startY = e.clientY;
-    axis = null;
-    startAngle = reduced() ? (card.classList.contains("is-back") ? 180 : 0) : visualAngle();
-    angle = startAngle;
+  function applyTransform() {
+    var canvas = document.getElementById("canvas");
+    if (!canvas) return;
+    canvas.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
+    var btn = document.getElementById("reset-view");
+    if (btn) btn.hidden = Math.abs(scale - 1) < 0.02;
   }
 
-  function lockHorizontal(e) {
-    if (!reduced()) {
-      startAngle = visualAngle();
-      angle = startAngle;
-      card.classList.add("is-dragging");
-      card.style.transform = "rotateY(" + startAngle + "deg)";
-    }
-    root.classList.add("is-card-drag");
-    hideHint();
-    try { card.setPointerCapture(e.pointerId); } catch (err) {}
+  function resetView() {
+    scale = 1;
+    layoutCanvas();
+    var vp = document.getElementById("viewport");
+    var canvas = document.getElementById("canvas");
+    if (!vp || !canvas) return;
+    var w = canvas.offsetWidth;
+    var h = canvas.offsetHeight;
+    tx = w <= vp.clientWidth ? (vp.clientWidth - w) / 2 : 0;
+    ty = h <= vp.clientHeight ? (vp.clientHeight - h) / 2 : 0;
+    applyTransform();
   }
 
-  function onMove(e) {
-    if (!tracking || e.pointerId !== pointerId) return;
-    var dx = e.clientX - startX;
-    var dy = e.clientY - startY;
-    if (!axis) {
-      if (Math.hypot(dx, dy) < 8) return;
-      axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? "x" : "y";
-      if (axis === "y") return;
-      lockHorizontal(e);
-    }
-    if (axis !== "x" || reduced()) return;
-    var width = card.offsetWidth || 1;
-    paint(startAngle + (-dx / width) * 180, false);
+  function zoomAt(clientX, clientY, next) {
+    var vp = document.getElementById("viewport");
+    if (!vp) return;
+    var rect = vp.getBoundingClientRect();
+    var x = clientX - rect.left;
+    var y = clientY - rect.top;
+    var prev = scale || 1;
+    next = clamp(next, minScale(), 8);
+    var cx = (x - tx) / prev;
+    var cy = (y - ty) / prev;
+    scale = next;
+    tx = x - cx * scale;
+    ty = y - cy * scale;
+    clampPan();
+    applyTransform();
   }
 
-  function onUp(e) {
-    if (!tracking || e.pointerId !== pointerId) return;
-    var x = typeof e.clientX === "number" ? e.clientX : startX;
-    var y = typeof e.clientY === "number" ? e.clientY : startY;
-    var dx = x - startX;
-    var dy = y - startY;
-    var locked = axis;
-    tracking = false;
-    pointerId = null;
-    axis = null;
-    root.classList.remove("is-card-drag");
-    if (locked === "y") return;
-    if (Math.hypot(dx, dy) < 14) {
-      flip();
-      return;
-    }
-    hideHint();
-    if (reduced()) {
-      if (Math.abs(dx) > (card.offsetWidth || 1) * 0.2) flip();
-      return;
-    }
-    paint(Math.round(angle / 180) * 180, true);
+  function overflowed() {
+    var vp = document.getElementById("viewport");
+    var canvas = document.getElementById("canvas");
+    if (!vp || !canvas) return false;
+    return canvas.offsetWidth * scale > vp.clientWidth + 2 || canvas.offsetHeight * scale > vp.clientHeight + 2;
   }
 
-  card.addEventListener("pointerdown", onDown);
-  window.addEventListener("pointermove", onMove);
-  window.addEventListener("pointerup", onUp);
-  window.addEventListener("pointercancel", onUp);
-
-  document.addEventListener("touchmove", function (e) {
-    if (root.classList.contains("is-card-drag")) e.preventDefault();
-  }, { passive: false });
-
-  card.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" || e.key === " ") {
+  function bindViewer(vp) {
+    pointers.clear();
+    pinch = null;
+    swipe = null;
+    vp.addEventListener("pointerdown", function (e) {
+      if (e.button != null && e.button !== 0) return;
       e.preventDefault();
-      flip();
-    }
-  });
-
-  card.addEventListener("dragstart", function (e) {
-    e.preventDefault();
-  });
-
-  function setFront(mode, persist) {
-    var front = mode === "comic" ? "comic" : "photo";
-    root.setAttribute("data-front", front);
-    buttons.forEach(function (btn) {
-      var on = btn.getAttribute("data-front") === front;
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      try { vp.setPointerCapture(e.pointerId); } catch (err) {}
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        swipe = { x: e.clientX, y: e.clientY, t: Date.now(), pan: false };
+        pinch = null;
+      } else if (pointers.size === 2) {
+        var pts = Array.from(pointers.values());
+        pinch = {
+          dist: Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
+          scale: scale
+        };
+        swipe = null;
+      }
     });
-    if (photo) photo.setAttribute("aria-hidden", front === "photo" ? "false" : "true");
-    if (comic) comic.setAttribute("aria-hidden", front === "comic" ? "false" : "true");
-    if (persist) {
-      try { localStorage.setItem("mafiette-front", front); } catch (err) {}
+    vp.addEventListener("pointermove", function (e) {
+      if (!pointers.has(e.pointerId)) return;
+      var prev = pointers.get(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size >= 2 && pinch) {
+        var pts = Array.from(pointers.values());
+        var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        var midX = (pts[0].x + pts[1].x) / 2;
+        var midY = (pts[0].y + pts[1].y) / 2;
+        zoomAt(midX, midY, pinch.scale * (dist / pinch.dist));
+        return;
+      }
+      if (pointers.size === 1 && swipe && (scale > minScale() + 0.02 || overflowed())) {
+        swipe.pan = true;
+        tx += e.clientX - prev.x;
+        ty += e.clientY - prev.y;
+        clampPan();
+        applyTransform();
+      }
+    });
+    function endPointer(e) {
+      var start = swipe;
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinch = null;
+      if (pointers.size > 0) {
+        if (swipe) swipe.pan = true;
+        return;
+      }
+      if (start && !start.pan) {
+        var dx = e.clientX - start.x;
+        var dy = e.clientY - start.y;
+        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.2 && Date.now() - start.t < 900) {
+          step(dx < 0 ? 1 : -1);
+        }
+      }
+      swipe = null;
+    }
+    vp.addEventListener("pointerup", endPointer);
+    vp.addEventListener("pointercancel", endPointer);
+    vp.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      zoomAt(e.clientX, e.clientY, scale * Math.exp(-e.deltaY * 0.0015));
+    }, { passive: false });
+    vp.addEventListener("dblclick", function () { resetView(); });
+    vp.addEventListener("touchmove", function (e) {
+      if (pointers.size) e.preventDefault();
+    }, { passive: false });
+  }
+
+  function syncCanvas(reset) {
+    var d = currentDesign();
+    if (!d) return;
+    var spec = artSpec(d, data.sets[state.set]);
+    var canvas = document.getElementById("canvas");
+    if (!canvas) return;
+    if (shown !== spec.key) {
+      shown = spec.key;
+      canvas.innerHTML = spec.html;
+    }
+    if (reset) resetView();
+    else {
+      layoutCanvas();
+      clampPan();
+      applyTransform();
     }
   }
 
-  buttons.forEach(function (btn) {
+  function updateModeUI() {
+    document.querySelectorAll("[data-mode]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-mode") === state.mode ? "true" : "false");
+    });
+    var help = document.getElementById("mode-help");
+    if (help) help.textContent = MODE_HELP[state.mode] || "";
+    var actual = document.getElementById("actual");
+    if (actual) actual.setAttribute("aria-pressed", state.actual ? "true" : "false");
+    var cal = document.getElementById("cal-panel");
+    if (cal) cal.hidden = !state.actual;
+  }
+
+  function updateEvalBits() {
+    var d = currentDesign();
+    var mount = document.getElementById("eval-mount");
+    if (d && mount) mount.innerHTML = evalMarkup(d.id);
+  }
+
+  function inspectMarkup(d) {
+    var list = designs();
+    var index = 0;
+    for (var i = 0; i < list.length; i++) if (list[i].id === d.id) index = i;
+    var modes = [
+      ["trim", "Trim"],
+      ["bleed", "Bleed"],
+      ["guides", "Guides"],
+      ["sheet", "Sheet"],
+      ["card", "Card"]
+    ].map(function (pair) {
+      var on = state.mode === pair[0];
+      return '<button type="button" data-mode="' + pair[0] + '" aria-pressed="' + (on ? "true" : "false") + '">' + pair[1] + "</button>";
+    }).join("");
+    return '<article class="inspect" data-id="' + d.id + '">' +
+      '<header class="inspect-head"><p class="num">' + esc(d.number) + " / " + list.length + "</p><h2>" + esc(d.name) + "</h2><p class=\"concept\">" + esc(d.description) + "</p></header>" +
+      '<div class="viewer"><button type="button" class="nav prev" data-step="-1" aria-label="Previous design">‹</button>' +
+      '<div class="viewport" id="viewport"><div class="canvas" id="canvas"></div></div>' +
+      '<button type="button" class="nav next" data-step="1" aria-label="Next design">›</button></div>' +
+      '<div class="modes" role="group" aria-label="Artwork view">' + modes + "</div>" +
+      '<p class="mode-help" id="mode-help"></p>' +
+      '<div class="tool-row"><button type="button" id="actual" aria-pressed="' + (state.actual ? "true" : "false") + '">Actual size</button>' +
+      '<button type="button" id="reset-view" hidden>Reset view</button></div>' +
+      '<div class="cal-panel" id="cal-panel"' + (state.actual ? "" : " hidden") + ">" +
+        "<p>Actual size uses CSS inches, and screens differ. Match the bar to a credit card, 3.37 in wide.</p>" +
+        '<div class="cal-scroll"><div class="credit" role="img" aria-label="Credit card width guide"></div></div>' +
+        '<label>Calibration <output id="cal-val">' + state.cal.toFixed(2) + '</output><input id="cal" type="range" min="0.6" max="1.7" step="0.01" value="' + state.cal + '" aria-label="Screen calibration"></label>' +
+      "</div>" +
+      '<div id="eval-mount">' + evalMarkup(d.id) + "</div></article>";
+  }
+
+  function renderInspect() {
+    var d = currentDesign();
+    if (!d) {
+      state.view = "gallery";
+      renderGallery();
+      return;
+    }
+    var shellKey = state.set + ":" + d.id;
+    if (inspectShell !== shellKey) {
+      inspectShell = shellKey;
+      shown = "";
+      app.innerHTML = inspectMarkup(d);
+      bindViewer(document.getElementById("viewport"));
+      syncCanvas(true);
+    }
+    updateModeUI();
+    updateEvalBits();
+  }
+
+  function step(dir) {
+    var list = designs();
+    var i = 0;
+    for (var n = 0; n < list.length; n++) if (list[n].id === state.id) i = n;
+    var next = list[(i + dir + list.length) % list.length];
+    state.id = next.id;
+    inspectShell = "";
+    shown = "";
+    render();
+    writeUrl(false);
+  }
+
+  function togglePick(id) {
+    var list = state.picks[state.set];
+    var i = list.indexOf(id);
+    if (i >= 0) list.splice(i, 1);
+    else if (list.length >= 4) {
+      toast("Pick up to 4 designs.");
+      return;
+    } else list.push(id);
+    render();
+    if (state.view === "compare") writeUrl(false);
+  }
+
+  function summaryText() {
+    var lines = ["Mafiette Sticker Lab", ""];
+    var any = false;
+    ["wide", "tall"].forEach(function (key) {
+      var set = data.sets[key];
+      set.designs.forEach(function (d) {
+        var e = ev(d.id);
+        if (!e.rating && !e.favorite && !String(e.notes).trim()) return;
+        any = true;
+        lines.push(set.label + " — " + d.number + " " + d.name);
+        lines.push("Rating: " + (e.rating ? e.rating + "/5" : "unrated"));
+        lines.push("Favorite: " + (e.favorite ? "yes" : "no"));
+        lines.push("Notes: " + (String(e.notes).trim() || "—"));
+        lines.push("");
+      });
+    });
+    if (!any) return "Mafiette Sticker Lab\n\nNo ratings, favorites, or notes yet.\n";
+    return lines.join("\n").replace(/\n+$/, "\n");
+  }
+
+  function copySummary() {
+    var text = summaryText();
+    var done = function () { toast("Summary copied"); };
+    var fail = function () { toast("Could not copy"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {
+        fallbackCopy(text) ? done() : fail();
+      });
+    } else if (!fallbackCopy(text)) fail();
+    else done();
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    return ok;
+  }
+
+  app.addEventListener("click", function (e) {
+    var star = e.target.closest("[data-star]");
+    if (star) {
+      var holder = star.closest("[data-id]");
+      var id = holder ? holder.getAttribute("data-id") : state.id;
+      var n = Number(star.getAttribute("data-star"));
+      setEv(id, { rating: ev(id).rating === n ? 0 : n });
+      if (state.view === "inspect") updateEvalBits();
+      else render();
+      return;
+    }
+    var heart = e.target.closest("[data-heart]");
+    if (heart) {
+      var hid = heart.getAttribute("data-heart");
+      setEv(hid, { favorite: !ev(hid).favorite });
+      if (state.view === "inspect") updateEvalBits();
+      else render();
+      return;
+    }
+    var pick = e.target.closest("[data-pick]");
+    if (pick) {
+      togglePick(pick.getAttribute("data-pick"));
+      return;
+    }
+    var open = e.target.closest("[data-open]");
+    if (open) {
+      state.view = "inspect";
+      state.id = open.getAttribute("data-open");
+      state.mode = "trim";
+      state.actual = false;
+      inspectShell = "";
+      shown = "";
+      render();
+      writeUrl(true);
+      return;
+    }
+    var modeBtn = e.target.closest("[data-mode]");
+    if (modeBtn && state.view === "inspect") {
+      state.mode = modeBtn.getAttribute("data-mode");
+      updateModeUI();
+      syncCanvas(true);
+      writeUrl(false);
+      return;
+    }
+    if (e.target.closest("#actual")) {
+      state.actual = !state.actual;
+      updateModeUI();
+      resetView();
+      writeUrl(false);
+      return;
+    }
+    if (e.target.closest("#reset-view")) {
+      resetView();
+      return;
+    }
+    var stepBtn = e.target.closest("[data-step]");
+    if (stepBtn) {
+      step(Number(stepBtn.getAttribute("data-step")));
+      return;
+    }
+    if (e.target.closest("[data-go-compare]")) {
+      state.view = "compare";
+      render();
+      writeUrl(true);
+      return;
+    }
+    if (e.target.closest("[data-clear-picks]")) {
+      state.picks[state.set] = [];
+      render();
+      return;
+    }
+    if (e.target.closest("[data-view-jump]")) {
+      state.view = "gallery";
+      render();
+      writeUrl(true);
+      return;
+    }
+    if (e.target.id === "fav-only") {
+      state.favOnly = !state.favOnly;
+      render();
+    }
+  });
+
+  app.addEventListener("input", function (e) {
+    if (e.target.id === "cal") {
+      state.cal = Number(e.target.value);
+      document.documentElement.style.setProperty("--cal", String(state.cal));
+      try { localStorage.setItem("mafiette-cal", String(state.cal)); } catch (err) {}
+      var out = document.getElementById("cal-val");
+      if (out) out.textContent = state.cal.toFixed(2);
+      if (state.actual) resetView();
+      return;
+    }
+    if (e.target.hasAttribute("data-notes")) {
+      setEv(e.target.getAttribute("data-notes"), { notes: e.target.value });
+    }
+  });
+
+  document.querySelectorAll("[data-set-btn]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      setFront(btn.getAttribute("data-front"), true);
+      var next = btn.getAttribute("data-set-btn");
+      if (next === state.set) return;
+      state.set = next;
+      document.documentElement.setAttribute("data-set", next);
+      if (state.view === "inspect" && !currentDesign()) {
+        state.view = "gallery";
+        state.id = null;
+      }
+      inspectShell = "";
+      shown = "";
+      render();
+      writeUrl(true);
     });
   });
 
-  setFront(root.getAttribute("data-front") === "comic" ? "comic" : "photo", false);
+  document.querySelectorAll("[data-view-btn]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var view = btn.getAttribute("data-view-btn");
+      if (view === "inspect" && !currentDesign()) state.id = designs()[0].id;
+      state.view = view;
+      inspectShell = "";
+      shown = "";
+      render();
+      writeUrl(true);
+    });
+  });
 
-  if (!reduced()) {
-    card.style.transform = "rotateY(0deg)";
-    updateShine(0);
-  }
-  updateAria(0);
+  document.getElementById("export").addEventListener("click", function () {
+    if (data) copySummary();
+  });
 
-  motion.addEventListener("change", function () {
-    if (reduced()) {
-      var back = facingBack(visualAngle());
-      card.style.transform = "";
-      card.classList.toggle("is-back", back);
-      angle = back ? 180 : 0;
-      updateAria(angle);
-    } else {
-      var showBack = card.classList.contains("is-back");
-      angle = showBack ? 180 : 0;
-      card.style.transform = "rotateY(" + angle + "deg)";
-      updateShine(angle);
+  window.addEventListener("popstate", function () {
+    applySearch(location.search);
+    inspectShell = "";
+    shown = "";
+    render();
+  });
+
+  window.addEventListener("resize", function () {
+    if (state.view === "inspect") {
+      layoutCanvas();
+      clampPan();
+      applyTransform();
     }
   });
 
-  Array.prototype.forEach.call(card.querySelectorAll("img"), function (img) {
-    if (img.decode) img.decode().catch(function () {});
+  window.addEventListener("keydown", function (e) {
+    if (state.view !== "inspect") return;
+    if (e.target.closest("textarea, input")) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
   });
+
+  fetch("mockups/manifest.json")
+    .then(function (r) { if (!r.ok) throw new Error("manifest"); return r.json(); })
+    .then(function (json) {
+      data = json;
+      applySearch(location.search);
+      render();
+      writeUrl(false);
+    })
+    .catch(function () {
+      app.innerHTML = '<p class="empty">Could not load the sticker catalog.</p>';
+    });
 })();
